@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build", "typecheck": "tsc --noEmit", "preview": "vite preview" },
+  "scripts": { "dev": "vite", "build": "vite build", "typecheck": "tsc --noEmit", "test": "node --test src/data/operations.test.ts src/data/persistence.test.ts", "preview": "vite preview" },
   "dependencies": { "@vitejs/plugin-react": "latest", "vite": "latest", "react": "latest", "react-dom": "latest", "lucide-react": "latest", "tailwindcss": "^3.4.17", "autoprefixer": "^10.4.20", "postcss": "^8.5.6" },
   "devDependencies": { "typescript": "^5.9.3", "@types/react": "^19.1.8", "@types/react-dom": "^19.1.7" }
 }

@@ -1,0 +1,6 @@
+import { Bell, ChevronDown, ChevronRight, CircleHelp, Menu, Search, X } from 'lucide-react'
+import type { Page } from '../data/types'
+
+export function AppTopbar({ page, query, setQuery, onMenu, onHelp }: { page: Page; query: string; setQuery: (value: string) => void; onMenu: () => void; onHelp: () => void }) {
+  return <header className="topbar"><button className="mobile-menu-button" onClick={onMenu} aria-label="Открыть меню"><Menu size={21}/></button><div className="breadcrumbs"><span>FORMA Studio</span><ChevronRight size={14}/><strong>{page}</strong></div><div className="top-actions"><label className="global-search"><Search size={16}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Поиск по CRM…" aria-label="Поиск по CRM"/>{query ? <button type="button" onClick={() => setQuery('')} aria-label="Очистить поиск"><X size={14}/></button> : <kbd>⌘ K</kbd>}</label><button className="top-icon has-notification" onClick={onHelp} aria-label="Уведомления"><Bell size={18}/></button><button className="top-icon help-top" onClick={onHelp} aria-label="Помощь"><CircleHelp size={18}/></button><button className="top-user" onClick={onHelp}><span className="avatar avatar-photo">ЕК</span><ChevronDown size={14}/></button></div></header>
+}

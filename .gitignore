@@ -5,6 +5,7 @@ node_modules/
 # Build files
 dist/
 build/
+.vercel/
 
 # Environment variables
 .env
