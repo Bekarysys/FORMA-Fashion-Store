@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { AppSidebar } from './components/AppSidebar'
-import { AppTopbar } from './components/AppTopbar'
+import { AppTopbar, type TopbarNotice } from './components/AppTopbar'
 import { Toast } from './components/Ui'
 import { DashboardPage } from './pages/DashboardPage'
 import type { LeadDraft } from './pages/LeadsPage'
@@ -27,6 +27,18 @@ type StoreCheckout = { customer: Omit<Customer, 'id' | 'createdAt' | 'notes'>; a
 const makeId = (prefix: string) => `${prefix}-${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`}`
 const nextOrderId = (orders: Order[]) => `FM-${Math.max(2480, ...orders.map(order => Number(order.id.replace(/\D/g, '')) || 0)) + 1}`
 const activity = (data: CRMData, title: string, detail: string, at = new Date().toISOString()): Activity => ({ id: makeId('act'), title, detail, createdAt: at })
+const getTopbarNotices = (data: CRMData): TopbarNotice[] => {
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000
+  const recent = (value: string) => new Date(value).getTime() >= cutoff
+  const formatTime = (value: string) => new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(value))
+  const notices: TopbarNotice[] = [
+    ...data.leads.filter(lead => lead.status === 'Новая' && recent(lead.createdAt)).map(lead => ({ id: `lead:${lead.id}`, title: 'Новое обращение', detail: `${data.customers.find(customer => customer.id === lead.customerId)?.name || 'Клиент'} · ${lead.source}`, time: formatTime(lead.createdAt), page: 'Обращения' as Page, at: lead.createdAt })),
+    ...data.orders.filter(order => order.status === 'Новый' && recent(order.createdAt)).map(order => ({ id: `order:${order.id}`, title: `Новый заказ ${order.id}`, detail: `${order.customerName || data.customers.find(customer => customer.id === order.customerId)?.name || 'Клиент'} · ${formatMoney(order.total)}`, time: formatTime(order.createdAt), page: 'Заказы' as Page, at: order.createdAt })),
+    ...data.products.filter(product => product.active && product.stock <= Math.max(product.lowStockAt, data.settings.lowStockAt)).map(product => ({ id: `stock:${product.id}`, title: product.stock === 0 ? 'Товар закончился' : 'Заканчивается товар', detail: `${product.name} · осталось ${product.stock} шт.`, time: 'Проверьте остаток', page: 'Склад' as Page, at: product.updatedAt })),
+    ...data.tasks.filter(task => task.status === 'Открыта' && new Date(task.dueAt).getTime() < Date.now()).map(task => ({ id: `task:${task.id}`, title: 'Просрочена задача', detail: task.title, time: formatTime(task.dueAt), page: 'Задачи' as Page, at: task.dueAt })),
+  ]
+  return notices.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()).slice(0, 8).map(({ at: _at, ...notice }) => notice)
+}
 
 function App() {
   const [data, setData] = useState<CRMData>(() => loadCRMData())
@@ -160,6 +172,7 @@ function App() {
 
   const quickOrder = useCallback(() => { setPage('Заказы'); setOrderCreateRequested(true) }, [])
   const markOrderCreateHandled = useCallback(() => setOrderCreateRequested(false), [])
+  const topbarNotices = getTopbarNotices(data)
 
   const placeStoreOrder = useCallback((payload: StoreCheckout) => {
     const contact = payload.customer.email || payload.customer.phone
@@ -178,7 +191,7 @@ function App() {
 
   return <div className={`crm-app ${data.settings.compactTables ? 'compact-tables' : ''}`}>
     <AppSidebar page={page} onNavigate={navigate} mobileOpen={mobileMenu} onClose={() => setMobileMenu(false)} storeName={data.settings.storeName} managerName={data.settings.managerName}/>
-    <main className="main-area"><AppTopbar page={page} query={query} setQuery={setQuery} onMenu={() => setMobileMenu(true)} onHelp={() => notify('Центр уведомлений готов к работе')}/><div className="page-content">{storageWarning && <div className="storage-warning"><span>Не удалось сохранить изменения в браузере. Освободите место в хранилище и перезагрузите страницу.</span><button onClick={() => setStorageWarning(false)} aria-label="Закрыть">×</button></div>}
+    <main className="main-area"><AppTopbar page={page} query={query} setQuery={setQuery} onMenu={() => setMobileMenu(true)} onNavigate={navigate} managerName={data.settings.managerName} email={data.settings.email} notices={topbarNotices}/><div className="page-content">{storageWarning && <div className="storage-warning"><span>Не удалось сохранить изменения в браузере. Освободите место в хранилище и перезагрузите страницу.</span><button onClick={() => setStorageWarning(false)} aria-label="Закрыть">×</button></div>}
       <Suspense fallback={<div className="page-loading" role="status">Загружаем раздел…</div>}>
       {page === 'Обзор' && <DashboardPage data={data} onNavigate={navigate} onQuickOrder={quickOrder}/>}
       {page === 'Клиенты' && <CustomersPage data={data} query={query} onSave={saveCustomer} onDelete={deleteCustomer}/>}
